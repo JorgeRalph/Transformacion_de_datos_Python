@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cubicaje Shotcrete Mobile</title>
+<style>
+:root{--azul:#0b5cab;--azul2:#1d4ed8;--naranja:#f97316;--naranja2:#ea580c;--texto:#111827;--gris:#4b5563;--linea:#cbd5e1;}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:#fff;color:var(--texto);-webkit-text-size-adjust:100%}
+.contenedor{max-width:1100px;margin:0 auto;padding:16px}
+.encabezado{border-left:7px solid var(--naranja);padding-left:12px;margin-bottom:16px}
+h1{margin:0 0 6px;color:var(--azul);font-size:26px}
+.subtitulo{margin:0;color:var(--gris);font-size:14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.tarjeta{background:#fff;border:1px solid var(--linea);border-radius:16px;padding:16px;box-shadow:0 4px 14px rgba(11,92,171,.08)}
+h2{margin:0 0 14px;color:var(--azul);font-size:19px;border-left:5px solid var(--naranja);padding-left:9px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:13px;color:var(--gris);margin-bottom:5px;font-weight:700}
+input{width:100%;padding:13px 12px;border-radius:11px;border:1px solid #94a3b8;background:#fff;color:#111827;font-size:18px}
+input:focus{outline:none;border-color:var(--azul);box-shadow:0 0 0 3px rgba(11,92,171,.15)}
+.botones{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+button{border:0;border-radius:11px;padding:13px 15px;font-weight:800;cursor:pointer;color:#fff;font-size:16px}
+.btn-azul{background:linear-gradient(135deg,var(--azul),var(--azul2))}
+.btn-naranja{background:linear-gradient(135deg,var(--naranja),var(--naranja2))}
+.resultados{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.caja{background:linear-gradient(135deg,var(--azul),var(--azul2));border-radius:15px;padding:14px;color:#fff;min-height:124px}
+.caja.naranja{background:linear-gradient(135deg,var(--naranja),var(--naranja2))}
+.caja h3{margin:0 0 8px;font-size:15px;color:#fff}
+.numero{font-size:28px;font-weight:900;color:#fff;margin-top:8px}
+.unidad{font-size:12px;color:#e0f2fe;margin-top:2px}.naranja .unidad{color:#fff7ed}
+.nota{background:#fff7ed;border-left:5px solid var(--naranja);color:#7c2d12;border-radius:12px;padding:13px;margin-top:13px;font-size:14px;line-height:1.45}
+.tabla{width:100%;border-collapse:collapse;font-size:14px}.tabla th{background:#eff6ff;color:var(--azul);text-align:left}.tabla th,.tabla td{border:1px solid var(--linea);padding:9px}
+.grafico-wrap{width:100%;overflow-x:auto}
+#graficoVolumen{width:100%;height:auto;border:1px solid var(--linea);border-radius:14px;background:#fff}
+@media(max-width:820px){.grid{grid-template-columns:1fr}.resultados{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr}.contenedor{padding:12px}h1{font-size:23px}.numero{font-size:26px}}
+@media print{button{display:none}.tarjeta{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="contenedor">
+  <div class="encabezado">
+    <h1>Calculadora de Cubicaje de Shotcrete</h1>
+    <p class="subtitulo">A1 sacrificio, A2 traslape, A3 avance y volumen total.</p>
+  </div>
+
+  <div class="grid">
+    <section class="tarjeta">
+      <h2>Datos de entrada</h2>
+      <div class="formgrid">
+        <div><label>Altura de sección H (m)</label><input id="altura" type="text" inputmode="decimal" value="6.0"></div>
+        <div><label>Ancho de sección A (m)</label><input id="ancho" type="text" inputmode="decimal" value="6.0"></div>
+        <div><label>Altura shotcrete sacrificio Hs (m)</label><input id="alturaSacrificio" type="text" inputmode="decimal" value="6.0"></div>
+        <div><label>Avance de disparo AD (m)</label><input id="avance" type="text" inputmode="decimal" value="4.0"></div>
+        <div><label>Longitud de traslape LT (m)</label><input id="traslape" type="text" inputmode="decimal" value="0.5"></div>
+        <div><label>Rendimiento R (m²/m³)</label><input id="rendimiento" type="text" inputmode="decimal" value="11.0"></div>
+        <div><label>Factor de corrección FC (%)</label><input id="factor" type="text" inputmode="decimal" value="96"></div>
+      </div>
+      <div class="botones">
+        <button class="btn-azul" type="button" onclick="calcular()">Calcular</button>
+        <button class="btn-naranja" type="button" onclick="limpiar()">Restablecer</button>
+        <button class="btn-azul" type="button" onclick="window.print()">Imprimir / PDF</button>
+      </div>
+      <div class="nota">
+        <b>Metodología de cálculo</b><br><br>
+        <b>Perímetro corregido:</b><br>P = ((2 × H) + A) × FC<br><br>
+        <b>A1 – Shotcrete de sacrificio:</b><br>A1 = Hs × A × FC<br>V1 = A1 / R<br><br>
+        <b>A2 – Shotcrete de traslape:</b><br>A2 = P × LT<br>V2 = A2 / R<br><br>
+        <b>A3 – Shotcrete de avance:</b><br>A3 = P × AD<br>V3 = A3 / R<br><br>
+        <b>Volumen total:</b><br>VT = V1 + V2 + V3
+      </div>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Resultados</h2>
+      <div class="resultados">
+        <div class="caja"><h3>Perímetro corregido</h3><div class="numero" id="perimetro">-</div><div class="unidad">m</div></div>
+        <div class="caja"><h3>A1 – Sacrificio</h3><div class="numero" id="a1_area">-</div><div class="unidad">Área (m²)</div><div class="numero" id="a1_vol">-</div><div class="unidad">Volumen (m³)</div></div>
+        <div class="caja"><h3>A2 – Traslape</h3><div class="numero" id="a2_area">-</div><div class="unidad">Área (m²)</div><div class="numero" id="a2_vol">-</div><div class="unidad">Volumen (m³)</div></div>
+        <div class="caja"><h3>A3 – Avance</h3><div class="numero" id="a3_area">-</div><div class="unidad">Área (m²)</div><div class="numero" id="a3_vol">-</div><div class="unidad">Volumen (m³)</div></div>
+        <div class="caja naranja" style="grid-column:1/-1"><h3>Volumen total requerido</h3><div class="numero" id="vol_total">-</div><div class="unidad">m³ = A1 + A2 + A3</div></div>
+      </div>
+    </section>
+  </div>
+
+  <section class="tarjeta" style="margin-top:16px">
+    <h2>Resumen de cálculo</h2>
+    <table class="tabla">
+      <thead><tr><th>Concepto</th><th>Área (m²)</th><th>Volumen (m³)</th></tr></thead>
+      <tbody>
+        <tr><td>A1 – Shotcrete de sacrificio</td><td id="tb_a1_area">-</td><td id="tb_a1_vol">-</td></tr>
+        <tr><td>A2 – Shotcrete de traslape</td><td id="tb_a2_area">-</td><td id="tb_a2_vol">-</td></tr>
+        <tr><td>A3 – Shotcrete de avance</td><td id="tb_a3_area">-</td><td id="tb_a3_vol">-</td></tr>
+        <tr><th>Total</th><th id="tb_area_total">-</th><th id="tb_vol_total">-</th></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="tarjeta" style="margin-top:16px">
+    <h2>Gráfico: Volumen requerido vs avance por disparo</h2>
+    <div class="grafico-wrap"><canvas id="graficoVolumen" width="980" height="360"></canvas></div>
+    <div class="nota">Curva continua entre 1 y 5 m. El punto rojo representa el avance ingresado.</div>
+  </section>
+</div>
+
+<script>
+function val(id){
+  var s = document.getElementById(id).value;
+  if(!s){return 0;}
+  s = String(s).replace(",", ".");
+  var v = parseFloat(s);
+  return isNaN(v) ? 0 : v;
+}
+function setText(id, v){document.getElementById(id).textContent = v;}
+function f2(x){return Number(x).toFixed(2);}
+
+function dibujarGrafico(datos, puntoActual){
+  var canvas = document.getElementById("graficoVolumen");
+  if(!canvas || !canvas.getContext){return;}
+  var ctx = canvas.getContext("2d");
+  var W = canvas.width, H = canvas.height;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,W,H);
+
+  var m={izq:72,der:30,sup:38,inf:68};
+  var pw=W-m.izq-m.der, ph=H-m.sup-m.inf;
+
+  ctx.strokeStyle="#cbd5e1"; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(m.izq,m.sup); ctx.lineTo(m.izq,H-m.inf); ctx.lineTo(W-m.der,H-m.inf); ctx.stroke();
+
+  if(!datos || datos.length===0){
+    ctx.fillStyle="#4b5563"; ctx.font="16px Arial"; ctx.fillText("Ingrese datos válidos para generar el gráfico.",m.izq+20,m.sup+40); return;
+  }
+  var maxY=0;
+  for(var i=0;i<datos.length;i++){if(datos[i].volumen>maxY)maxY=datos[i].volumen;}
+  if(puntoActual && puntoActual.volumen>maxY){maxY=puntoActual.volumen;}
+  maxY=maxY*1.15; if(maxY<=0){maxY=1;}
+  function x(v){return m.izq+((v-1)/(5-1))*pw;}
+  function y(v){return H-m.inf-(v/maxY)*ph;}
+
+  ctx.strokeStyle="#e5e7eb"; ctx.fillStyle="#4b5563"; ctx.font="12px Arial"; ctx.textAlign="right"; ctx.textBaseline="middle";
+  for(var j=0;j<=5;j++){
+    var vy=maxY*j/5, yy=y(vy);
+    ctx.beginPath(); ctx.moveTo(m.izq,yy); ctx.lineTo(W-m.der,yy); ctx.stroke();
+    ctx.fillText(vy.toFixed(1),m.izq-8,yy);
+  }
+  ctx.textAlign="center"; ctx.textBaseline="top";
+  for(var av=1; av<=5.0001; av+=0.5){
+    var xx=x(av);
+    ctx.strokeStyle="#e5e7eb"; ctx.beginPath(); ctx.moveTo(xx,m.sup); ctx.lineTo(xx,H-m.inf); ctx.stroke();
+    ctx.fillStyle="#4b5563"; ctx.fillText(av.toFixed(1),xx,H-m.inf+10);
+  }
+
+  ctx.fillStyle="#0b5cab"; ctx.font="bold 14px Arial"; ctx.textAlign="center";
+  ctx.fillText("Avance por disparo (m)",m.izq+pw/2,H-24);
+  ctx.save(); ctx.translate(22,m.sup+ph/2); ctx.rotate(-Math.PI/2); ctx.fillText("Volumen requerido (m³)",0,0); ctx.restore();
+
+  ctx.strokeStyle="#f97316"; ctx.lineWidth=3; ctx.beginPath();
+  for(var k=0;k<datos.length;k++){
+    var px=x(datos[k].avance), py=y(datos[k].volumen);
+    if(k===0){ctx.moveTo(px,py);}else{ctx.lineTo(px,py);}
+  }
+  ctx.stroke();
+
+  if(puntoActual && puntoActual.avance>=1 && puntoActual.avance<=5){
+    var ax=x(puntoActual.avance), ay=y(puntoActual.volumen);
+    ctx.strokeStyle="#0b5cab"; ctx.setLineDash([6,4]); ctx.beginPath(); ctx.moveTo(ax,ay); ctx.lineTo(ax,H-m.inf); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle="#dc2626"; ctx.beginPath(); ctx.arc(ax,ay,7,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#7c2d12"; ctx.font="bold 13px Arial"; ctx.textAlign="left"; ctx.textBaseline="middle";
+    var etiqueta="Avance "+puntoActual.avance.toFixed(2)+" m / Vol. "+puntoActual.volumen.toFixed(2)+" m³";
+    var bx=ax+12, by=ay-24;
+    if(bx+ctx.measureText(etiqueta).width+10>W){bx=ax-ctx.measureText(etiqueta).width-18;}
+    if(by<14){by=ay+20;}
+    ctx.fillText(etiqueta,bx,by);
+  }
+
+  ctx.fillStyle="#0b5cab"; ctx.font="bold 16px Arial"; ctx.textAlign="left"; ctx.textBaseline="top";
+  ctx.fillText("Curva continua: volumen total requerido según avance",m.izq,12);
+}
+
+function calcular(){
+  var H=val("altura");
+  var A=val("ancho");
+  var Hs=val("alturaSacrificio");
+  var AD=val("avance");
+  var LT=val("traslape");
+  var R=val("rendimiento");
+  var FC=val("factor")/100;
+
+  var P=((2*H)+A)*FC;
+  var A1=Hs*A*FC;
+  var A2=P*LT;
+  var A3=P*AD;
+  var V1=(R>0)?A1/R:0;
+  var V2=(R>0)?A2/R:0;
+  var V3=(R>0)?A3/R:0;
+  var At=A1+A2+A3;
+  var Vt=V1+V2+V3;
+
+  setText("perimetro",f2(P));
+  setText("a1_area",f2(A1)); setText("a1_vol",f2(V1));
+  setText("a2_area",f2(A2)); setText("a2_vol",f2(V2));
+  setText("a3_area",f2(A3)); setText("a3_vol",f2(V3));
+  setText("vol_total",f2(Vt));
+  setText("tb_a1_area",f2(A1)); setText("tb_a1_vol",f2(V1));
+  setText("tb_a2_area",f2(A2)); setText("tb_a2_vol",f2(V2));
+  setText("tb_a3_area",f2(A3)); setText("tb_a3_vol",f2(V3));
+  setText("tb_area_total",f2(At)); setText("tb_vol_total",f2(Vt));
+
+  var datos=[];
+  for(var adv=1; adv<=5.0001; adv+=0.1){
+    var adv2=Math.round(adv*10)/10;
+    var A3g=P*adv2;
+    var V3g=(R>0)?A3g/R:0;
+    datos.push({avance:adv2, volumen:V1+V2+V3g});
+  }
+  dibujarGrafico(datos,{avance:AD, volumen:Vt});
+}
+
+function limpiar(){
+  var ids=["altura","ancho","alturaSacrificio","avance","traslape","rendimiento","factor"];
+  for(var i=0;i<ids.length;i++){document.getElementById(ids[i]).value="";}
+  var outs=["perimetro","a1_area","a1_vol","a2_area","a2_vol","a3_area","a3_vol","vol_total","tb_a1_area","tb_a1_vol","tb_a2_area","tb_a2_vol","tb_a3_area","tb_a3_vol","tb_area_total","tb_vol_total"];
+  for(var j=0;j<outs.length;j++){setText(outs[j],"-");}
+  dibujarGrafico([],null);
+}
+
+window.onload=function(){
+  calcular();
+  var inputs=document.getElementsByTagName("input");
+  for(var i=0;i<inputs.length;i++){
+    inputs[i].oninput=calcular;
+    inputs[i].onchange=calcular;
+  }
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Q-Barton · Rock Mass Quality & Rock Support</title>
+<style>
+  /* ── TOKENS ── */
+  :root {
+    --bg:       #0d0d1a;
+    --surface:  #13132a;
+    --card:     #1a1a35;
+    --border:   #2a2a50;
+    --accent:   #4f8ef7;
+    --accent2:  #f7a84f;
+    --green:    #3ddc84;
+    --red:      #e05050;
+    --yellow:   #f0d060;
+    --text:     #e0e0f0;
+    --muted:    #7070a0;
+    --radius:   10px;
+    --shadow:   0 4px 24px rgba(0,0,0,.5);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px 60px;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+  header h1 {
+    font-size: clamp(1.4rem, 4vw, 2.1rem);
+    font-weight: 800;
+    letter-spacing: .04em;
+    background: linear-gradient(135deg, #4f8ef7, #a78bfa, #f7a84f);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    color: var(--muted);
+    font-size: .88rem;
+    margin-top: 6px;
+  }
+  .formula {
+    display: inline-block;
+    margin-top: 10px;
+    padding: 8px 18px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 30px;
+    font-family: monospace;
+    font-size: .9rem;
+    color: var(--accent2);
+    letter-spacing: .03em;
+  }
+
+  /* ── LAYOUT ── */
+  .layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+    max-width: 1300px;
+    margin: 0 auto;
+  }
+  @media(max-width: 900px){
+    .layout { grid-template-columns: 1fr; }
+  }
+
+  /* ── PANEL IZQUIERDO ── */
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .panel h2 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 10px;
+  }
+
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: .78rem;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+  }
+  .field input, .field select {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    color: var(--text);
+    font-size: 1rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(79,142,247,.18);
+  }
+  .field .hint {
+    font-size: .72rem;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .btn-calc {
+    padding: 13px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(135deg, #4f8ef7, #a78bfa);
+    color: white;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: .04em;
+    transition: transform .15s, box-shadow .15s;
+    box-shadow: 0 2px 12px rgba(79,142,247,.35);
+  }
+  .btn-calc:hover { transform: translateY(-2px); box-shadow: 0 4px 20px rgba(79,142,247,.5); }
+  .btn-calc:active { transform: translateY(0); }
+
+  /* ── RESULTADO ── */
+  #result-box {
+    border-radius: 8px;
+    padding: 14px 16px;
+    font-size: .85rem;
+    line-height: 1.7;
+    display: none;
+    border-left: 4px solid #4f8ef7;
+    background: var(--surface);
+  }
+  #result-box .cat-num {
+    font-size: 1.5rem;
+    font-weight: 900;
+    display: block;
+    margin-bottom: 4px;
+  }
+  #result-box .de-val {
+    color: var(--accent2);
+    font-weight: 700;
+  }
+  #result-box .desc {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 6px;
+    background: rgba(255,255,255,.05);
+    font-size: .82rem;
+  }
+  #result-box .bolt {
+    margin-top: 6px;
+    color: #85c1e9;
+    font-size: .82rem;
+  }
+
+  /* ── TABLA ESR ── */
+  .esr-table { width: 100%; border-collapse: collapse; font-size: .75rem; }
+  .esr-table th {
+    background: var(--surface);
+    color: var(--accent);
+    padding: 5px 8px;
+    text-align: left;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .esr-table td { padding: 5px 8px; border-bottom: 1px solid var(--border); color: var(--text); }
+  .esr-table tr:hover td { background: rgba(255,255,255,.03); }
+
+  /* ── CANVAS WRAPPER ── */
+  .chart-wrapper {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .chart-wrapper h2 {
+    font-size: .95rem;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  #chart-canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+    display: block;
+  }
+
+  /* ── HISTORIAL ── */
+  #history-section { display: none; }
+  #history-section h3 {
+    font-size: .85rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    margin-bottom: 8px;
+  }
+  .history-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+  .history-table th {
+    background: var(--surface);
+    color: var(--accent);
+    padding: 6px 10px;
+    text-align: left;
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .history-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+    vertical-align: middle;
+  }
+  .history-table tr:hover td { background: rgba(255,255,255,.03); }
+  .dot {
+    display: inline-block;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .btn-clear {
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    border-radius: 6px;
+    font-size: .78rem;
+    cursor: pointer;
+    transition: color .15s, border-color .15s;
+  }
+  .btn-clear:hover { color: var(--red); border-color: var(--red); }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-size: .7rem;
+    font-weight: 700;
+    color: white;
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 40px;
+    color: var(--muted);
+    font-size: .75rem;
+    line-height: 1.7;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⛏ ROCK MASS QUALITY &amp; ROCK SUPPORT</h1>
+  <p>Sistema de clasificación geomecánica · Método Q de Barton (NGI, 1974–2002)</p>
+  <span class="formula">Q = (RQD / J<sub>n</sub>) × (J<sub>r</sub> / J<sub>a</sub>) × (J<sub>w</sub> / SRF)</span>
+</header>
+
+<div class="layout">
+
+  <!-- ── PANEL FORMULARIO ── -->
+  <aside class="panel">
+    <h2>📋 Datos de Entrada</h2>
+
+    <div class="field">
+      <label>Nombre de la Labor</label>
+      <input type="text" id="labor" placeholder="Ej: Túnel de acceso principal" value=""/>
+      <span class="hint">Identificación de la excavación</span>
+    </div>
+
+    <div class="field">
+      <label>Valor Q de Barton</label>
+      <input type="number" id="q-val" placeholder="Ej: 1.5" min="0.001" max="400" step="any"/>
+      <span class="hint">Rango típico: 0.001 (excepcionalmente pobre) → 400 (excepcionalmente bueno)</span>
+    </div>
+
+    <div class="field">
+      <label>Vano / Altura de excavación (m)</label>
+      <input type="number" id="span-val" placeholder="Ej: 8.0" min="0.5" max="100" step="any"/>
+      <span class="hint">Ancho libre o altura de la labor en metros</span>
+    </div>
+
+    <div class="field">
+      <label>ESR — Excavation Support Ratio</label>
+      <input type="number" id="esr-val" placeholder="Ej: 1.0" min="0.5" max="5" step="0.1"/>
+      <span class="hint">Selecciona según tipo de obra abajo ↓</span>
+
+      <table class="esr-table" style="margin-top:8px">
+        <thead><tr><th>Tipo de excavación</th><th>ESR</th></tr></thead>
+        <tbody>
+          <tr><td>Excavaciones temporales mineras</td><td>3 – 5</td></tr>
+          <tr><td>Túneles mineros, áreas de descarga</td><td>1.6</td></tr>
+          <tr><td>Almacenamiento, agua a presión</td><td>1.3</td></tr>
+          <tr><td>Túneles transporte, carreteras</td><td>1.0</td></tr>
+          <tr><td>Centrales subterráneas, plantas</td><td>0.8</td></tr>
+          <tr><td>Cámaras de alta importancia</td><td>0.5</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <button class="btn-calc" onclick="calculate()">📊 ANALIZAR SOSTENIMIENTO</button>
+
+    <!-- RESULTADO -->
+    <div id="result-box"></div>
+  </aside>
+
+  <!-- ── PANEL GRÁFICO ── -->
+  <div class="chart-wrapper">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <h2>📈 Gráfico Q-Barton</h2>
+      <div style="display:flex;gap:8px;">
+        <button class="btn-clear" onclick="clearHistory()">Limpiar historial</button>
+        <button class="btn-clear" style="color:var(--accent);border-color:var(--accent)" onclick="downloadChart()">⬇ Descargar PNG</button>
+      </div>
+    </div>
+    <canvas id="chart-canvas" width="880" height="620"></canvas>
+
+    <!-- HISTORIAL -->
+    <div id="history-section">
+      <h3>🗂 Historial de Labores</h3>
+      <table class="history-table">
+        <thead>
+          <tr>
+            <th>Labor</th><th>Q</th><th>Span (m)</th><th>ESR</th><th>De (m)</th><th>Categoría</th>
+          </tr>
+        </thead>
+        <tbody id="history-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  Basado en: Barton N. (2002) "Some new Q-value correlations to assist in site characterisation and tunnel design" · NGI Q-system<br>
+  Herramienta de referencia — los resultados deben ser verificados por un profesional geotécnico calificado.
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════
+   LÓGICA Q-BARTON
+   ═══════════════════════════════════════════════════════════════════ */
+
+const SUPPORT_CATS = [
+  { num:1, label:"Sin sostenimiento",        short:"①",
+    desc:"No se requiere sostenimiento formal",
+    color:"#f9e04b", textColor:"#1a1a00",
+    qMin:40,  qMax:400, deMax: (q)=>3 },
+  { num:2, label:"Pernos esporádicos",        short:"②",
+    desc:"Spot bolting — pernos donde la roca lo requiera",
+    color:"#aad46a", textColor:"#0a1a00",
+    qMin:10,  qMax:400, deMax: (q)=>20 },
+  { num:3, label:"Pernos sistemáticos + Sfr 5 cm", short:"③",
+    desc:"Pernos c/c 2.5 m + shotcrete con fibras (Sfr) 5 cm",
+    color:"#f0d060", textColor:"#1a1000",
+    qMin:4,   qMax:40,  deMax: (q)=>20 },
+  { num:4, label:"Pernos c/c 2.3 m + Sfr 6 cm",   short:"④",
+    desc:"Pernos sistemáticos c/c 2.3 m + Sfr 6 cm",
+    color:"#e8a030", textColor:"#1a0800",
+    qMin:1,   qMax:10,  deMax: (q)=>20 },
+  { num:5, label:"Pernos c/c 2.1 m + Sfr 9 cm",   short:"⑤",
+    desc:"Pernos sistemáticos c/c 2.1 m + Sfr 9 cm",
+    color:"#e07020", textColor:"#1a0500",
+    qMin:0.4, qMax:4,   deMax: (q)=>20 },
+  { num:6, label:"Pernos c/c 1.7 m + Sfr 12 cm",  short:"⑥",
+    desc:"Pernos c/c 1.5–1.7 m + Sfr 12–15 cm",
+    color:"#d05020", textColor:"white",
+    qMin:0.1, qMax:1,   deMax: (q)=>20 },
+  { num:7, label:"RRS I + Sfr 15–25 cm",           short:"⑦",
+    desc:"Arcos RRS I + Sfr 15–25 cm + Pernos c/c 1.3 m",
+    color:"#b03010", textColor:"white",
+    qMin:0.01,qMax:0.4, deMax: (q)=>30 },
+  { num:8, label:"RRS II + Sfr >25 cm",            short:"⑧",
+    desc:"Arcos RRS II + Sfr >25 cm + Pernos c/c 1.2 m",
+    color:"#882000", textColor:"white",
+    qMin:0.004,qMax:0.1,deMax: (q)=>30 },
+  { num:9, label:"RRS III / Concreto masivo",       short:"⑨",
+    desc:"Arcos RRS III + concreto proyectado masivo + inyecciones",
+    color:"#601000", textColor:"white",
+    qMin:0.001,qMax:0.01,deMax:(q)=>100 },
+];
+
+function classifyQ(q, de) {
+  // Límites de la curva principal (De = a·Q^b)
+  const a = 3.8, b = 0.40;
+  const de_no_sfr = a * Math.pow(q, b);   // frontera "sin Sfr"
+  const de_sfr    = a * 0.55 * Math.pow(q, b); // frontera con Sfr
+
+  if (q >= 40) {
+    return de <= 3 ? SUPPORT_CATS[0] : SUPPORT_CATS[1];
+  } else if (q >= 10) {
+    return de <= de_no_sfr ? SUPPORT_CATS[1] : SUPPORT_CATS[2];
+  } else if (q >= 4) {
+    return de <= de_no_sfr * 0.65 ? SUPPORT_CATS[2] : SUPPORT_CATS[3];
+  } else if (q >= 1) {
+    return de <= de_no_sfr * 0.48 ? SUPPORT_CATS[3] : SUPPORT_CATS[4];
+  } else if (q >= 0.4) {
+    return de <= de_no_sfr * 0.38 ? SUPPORT_CATS[4] : SUPPORT_CATS[5];
+  } else if (q >= 0.1) {
+    return SUPPORT_CATS[5];
+  } else if (q >= 0.04) {
+    return SUPPORT_CATS[6];
+  } else if (q >= 0.01) {
+    return SUPPORT_CATS[7];
+  } else {
+    return SUPPORT_CATS[8];
+  }
+}
+
+function boltLength(de) {
+  return (0.15 * de + 0.5).toFixed(1);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   HISTORIAL
+   ═══════════════════════════════════════════════════════════════════ */
+let history = [];
+
+function clearHistory() {
+  history = [];
+  document.getElementById('history-body').innerHTML = '';
+  document.getElementById('history-section').style.display = 'none';
+  drawChart();
+}
+
+function addToHistory(entry) {
+  history.push(entry);
+  const tbody = document.getElementById('history-body');
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><span class="dot" style="background:${entry.cat.color}"></span>${entry.labor}</td>
+    <td>${entry.q}</td>
+    <td>${entry.span}</td>
+    <td>${entry.esr}</td>
+    <td>${entry.de.toFixed(2)}</td>
+    <td><span class="pill" style="background:${entry.cat.color};color:${entry.cat.textColor}">${entry.cat.short} ${entry.cat.num}</span></td>
+  `;
+  tbody.appendChild(tr);
+  document.getElementById('history-section').style.display = 'block';
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   CANVAS CHART
+   ═══════════════════════════════════════════════════════════════════ */
+const canvas = document.getElementById('chart-canvas');
+const ctx    = canvas.getContext('2d');
+
+// Márgenes del gráfico dentro del canvas
+const M = { left:70, right:70, top:60, bottom:60 };
+const CW = canvas.width  - M.left - M.right;
+const CH = canvas.height - M.top  - M.bottom;
+
+// Escalas log
+const X_MIN = 0.001, X_MAX = 400;
+const Y_MIN = 1,     Y_MAX = 100;
+
+function xToPixel(q) {
+  const t = (Math.log10(q) - Math.log10(X_MIN)) / (Math.log10(X_MAX) - Math.log10(X_MIN));
+  return M.left + t * CW;
+}
+function yToPixel(de) {
+  const t = (Math.log10(de) - Math.log10(Y_MIN)) / (Math.log10(Y_MAX) - Math.log10(Y_MIN));
+  return M.top + (1 - t) * CH;
+}
+
+/* Colores de fondo por zona de calidad */
+const QUAL_ZONES = [
+  { x1:0.001, x2:0.004, fill:"rgba(139,26,26,0.18)",  label:"G" },
+  { x1:0.004, x2:0.01,  fill:"rgba(184,92,0,0.16)",   label:"F" },
+  { x1:0.01,  x2:0.1,   fill:"rgba(196,122,32,0.14)", label:"E" },
+  { x1:0.1,   x2:1,     fill:"rgba(184,160,32,0.13)", label:"D" },
+  { x1:1,     x2:4,     fill:"rgba(122,154,80,0.12)", label:"C" },
+  { x1:4,     x2:40,    fill:"rgba(74,122,48,0.11)",  label:"B" },
+  { x1:40,    x2:400,   fill:"rgba(138,138,32,0.12)", label:"A" },
+];
+
+/* Límites de categoría en Q */
+const Q_BORDERS = [0.004, 0.01, 0.04, 0.1, 0.4, 1, 4, 10, 40, 100];
+
+/* Curvas diagonales De = a·Q^b */
+const DIAG_CURVES = [
+  { a:3.80, b:0.40, color:"rgba(224,160,32,0.55)", dash:[] },
+  { a:2.10, b:0.40, color:"rgba(224,96,32,0.45)",  dash:[5,3] },
+  { a:1.35, b:0.40, color:"rgba(224,64,32,0.40)",  dash:[5,3] },
+  { a:0.88, b:0.40, color:"rgba(192,48,32,0.38)",  dash:[5,3] },
+  { a:0.56, b:0.40, color:"rgba(160,32,20,0.35)",  dash:[5,3] },
+  { a:0.35, b:0.40, color:"rgba(128,24,16,0.32)",  dash:[5,3] },
+  { a:0.22, b:0.40, color:"rgba(96,16,10,0.30)",   dash:[5,3] },
+];
+
+/* Etiquetas de Sfr */
+const SFR_LABELS = [
+  { q:0.055, de:3.8, text:"25 cm" },
+  { q:0.20,  de:3.8, text:"15 cm" },
+  { q:0.65,  de:3.8, text:"12 cm" },
+  { q:2.1,   de:3.8, text:"9 cm"  },
+  { q:7.5,   de:3.8, text:"6 cm"  },
+  { q:28,    de:4.2, text:"5 cm"  },
+];
+
+/* Etiquetas bolt spacing */
+const BOLT_LABELS = [
+  { q:150, de:12, text:"c/c 4.0 m" },
+  { q:55,  de:10, text:"c/c 3.0 m" },
+  { q:17,  de:9,  text:"c/c 2.5 m" },
+  { q:5.5, de:8,  text:"c/c 2.3 m" },
+  { q:1.7, de:7,  text:"c/c 2.1 m" },
+  { q:0.55,de:6.5,text:"c/c 1.7 m" },
+  { q:0.17,de:6,  text:"c/c 1.5 m" },
+  { q:0.055,de:5.5,text:"c/c 1.3 m"},
+  { q:0.018,de:5, text:"c/c 1.2 m" },
+  { q:0.006,de:4.5,text:"c/c 1.0 m"},
+];
+
+/* Números de zona */
+const ZONE_NUMS = [
+  { q:200, de:2.0, t:"1" },
+  { q:70,  de:8,   t:"2" },
+  { q:12,  de:9,   t:"3" },
+  { q:2.5, de:9,   t:"4" },
+  { q:0.65,de:9,   t:"5" },
+  { q:0.22,de:9,   t:"6" },
+  { q:0.055,de:10, t:"7" },
+  { q:0.015,de:10, t:"8" },
+  { q:0.002,de:15, t:"9" },
+];
+
+/* ── DIBUJAR GRÁFICO ─────────────────────────────────────────────── */
+function drawChart() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  /* Fondo */
+  ctx.fillStyle = "#0d0d1a";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  /* Zonas de calidad */
+  QUAL_ZONES.forEach(z => {
+    const x1 = xToPixel(z.x1), x2 = xToPixel(z.x2);
+    ctx.fillStyle = z.fill;
+    ctx.fillRect(x1, M.top, x2 - x1, CH);
+  });
+
+  /* Grid lines */
+  ctx.strokeStyle = "rgba(60,60,100,0.55)";
+  ctx.lineWidth = 0.6;
+  const xTicks = [0.001,0.002,0.004,0.006,0.01,0.02,0.04,0.06,0.1,0.2,0.4,0.6,1,2,4,6,10,20,40,60,100,200,400];
+  xTicks.forEach(v => {
+    const x = xToPixel(v);
+    ctx.beginPath(); ctx.moveTo(x, M.top); ctx.lineTo(x, M.top+CH); ctx.stroke();
+  });
+  const yTicks = [1,1.5,2,2.4,3,4,5,6,7,8,10,12,15,20,25,30,40,50,60,70,100];
+  yTicks.forEach(v => {
+    const y = yToPixel(v);
+    ctx.beginPath(); ctx.moveTo(M.left, y); ctx.lineTo(M.left+CW, y); ctx.stroke();
+  });
+
+  /* Curvas diagonales */
+  DIAG_CURVES.forEach(c => {
+    ctx.beginPath();
+    ctx.strokeStyle = c.color;
+    ctx.lineWidth = 1.3;
+    ctx.setLineDash(c.dash);
+    let first = true;
+    for (let lq = Math.log10(X_MIN); lq <= Math.log10(X_MAX); lq += 0.02) {
+      const q  = Math.pow(10, lq);
+      const de = c.a * Math.pow(q, c.b);
+      if (de < Y_MIN || de > Y_MAX) { first = true; continue; }
+      const px = xToPixel(q), py = yToPixel(de);
+      first ? ctx.moveTo(px,py) : ctx.lineTo(px,py);
+      first = false;
+    }
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  /* Bordes de categorías Q */
+  ctx.strokeStyle = "rgba(80,80,140,0.8)";
+  ctx.lineWidth = 0.9;
+  [0.004, 0.01, 0.1, 1, 4, 10, 40].forEach(v => {
+    const x = xToPixel(v);
+    ctx.beginPath(); ctx.moveTo(x, M.top); ctx.lineTo(x, M.top+CH); ctx.stroke();
+  });
+
+  /* Etiquetas de calidad de roca (arriba) */
+  const QL = [
+    { x:0.002, label:"G\nExcep.\nPoor" },
+    { x:0.006, label:"F\nExtrem.\nPoor" },
+    { x:0.035, label:"E\nVery\nPoor" },
+    { x:0.28,  label:"D\nPoor" },
+    { x:1.9,   label:"C\nFair" },
+    { x:13,    label:"B\nGood" },
+    { x:130,   label:"A\nV.Good" },
+  ];
+  ctx.fillStyle = "rgba(180,180,210,0.85)";
+  ctx.font = "bold 10px 'Segoe UI', sans-serif";
+  ctx.textAlign = "center";
+  QL.forEach(q => {
+    const x = xToPixel(q.x);
+    q.label.split("\n").forEach((line, i) => {
+      ctx.fillText(line, x, M.top - 38 + i * 13);
+    });
+  });
+
+  /* Etiquetas Sfr */
+  ctx.font = "italic 9px 'Segoe UI', sans-serif";
+  ctx.fillStyle = "rgba(240,208,96,0.9)";
+  SFR_LABELS.forEach(s => {
+    if (s.q >= X_MIN && s.q <= X_MAX && s.de >= Y_MIN && s.de <= Y_MAX) {
+      ctx.fillText(s.text, xToPixel(s.q), yToPixel(s.de));
+    }
+  });
+
+  /* Etiquetas bolt spacing */
+  ctx.font = "9px 'Segoe UI', sans-serif";
+  ctx.fillStyle = "rgba(133,193,233,0.8)";
+  BOLT_LABELS.forEach(b => {
+    if (b.q >= X_MIN && b.q <= X_MAX && b.de >= Y_MIN && b.de <= Y_MAX)
+      ctx.fillText(b.text, xToPixel(b.q), yToPixel(b.de));
+  });
+
+  /* Números de zona */
+  ctx.font = "bold 18px 'Segoe UI', sans-serif";
+  ctx.fillStyle = "rgba(255,255,255,0.22)";
+  ctx.textAlign = "center";
+  ZONE_NUMS.forEach(z => {
+    if (z.q>=X_MIN && z.q<=X_MAX && z.de>=Y_MIN && z.de<=Y_MAX)
+      ctx.fillText(z.t, xToPixel(z.q), yToPixel(z.de));
+  });
+
+  /* Ejes de referencia (borde) */
+  ctx.strokeStyle = "rgba(100,100,160,0.9)";
+  ctx.lineWidth   = 1.5;
+  ctx.strokeRect(M.left, M.top, CW, CH);
+
+  /* ── Ticks y etiquetas eje X ── */
+  ctx.textAlign   = "center";
+  ctx.fillStyle   = "rgba(180,180,210,0.9)";
+  ctx.font        = "10px 'Segoe UI', sans-serif";
+  const xLabelTicks = [0.001,0.004,0.01,0.04,0.1,0.4,1,4,10,40,100,400];
+  xLabelTicks.forEach(v => {
+    const x = xToPixel(v);
+    ctx.beginPath(); ctx.strokeStyle="rgba(100,100,160,0.9)"; ctx.lineWidth=1;
+    ctx.moveTo(x, M.top+CH); ctx.lineTo(x, M.top+CH+5); ctx.stroke();
+    ctx.fillStyle = "rgba(180,180,210,0.9)";
+    ctx.fillText(v < 1 ? v : (v >= 100 ? v : v), x, M.top+CH+16);
+  });
+
+  /* ── Ticks y etiquetas eje Y ── */
+  ctx.textAlign   = "right";
+  const yLabelTicks = [1,1.5,2,2.4,3,5,7,10,20,50,100];
+  yLabelTicks.forEach(v => {
+    const y = yToPixel(v);
+    ctx.beginPath(); ctx.strokeStyle="rgba(100,100,160,0.9)"; ctx.lineWidth=1;
+    ctx.moveTo(M.left-5, y); ctx.lineTo(M.left, y); ctx.stroke();
+    ctx.fillStyle = "rgba(180,180,210,0.9)";
+    ctx.fillText(v, M.left-8, y+4);
+  });
+
+  /* ── Etiquetas de ejes ── */
+  ctx.save();
+  ctx.translate(18, M.top + CH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = "center";
+  ctx.font = "bold 11px 'Segoe UI', sans-serif";
+  ctx.fillStyle = "rgba(200,200,220,0.9)";
+  ctx.fillText("Dimensión equivalente  De = Span / ESR  (m)", 0, 0);
+  ctx.restore();
+
+  ctx.textAlign = "center";
+  ctx.font = "bold 11px 'Segoe UI', sans-serif";
+  ctx.fillStyle = "rgba(200,200,220,0.9)";
+  ctx.fillText("Calidad de masa rocosa  Q = (RQD/Jn)·(Jr/Ja)·(Jw/SRF)", M.left + CW/2, canvas.height - 10);
+
+  /* ── Título ── */
+  ctx.textAlign = "center";
+  ctx.font = "bold 14px 'Segoe UI', sans-serif";
+  ctx.fillStyle = "white";
+  ctx.fillText("ROCK MASS QUALITY AND ROCK SUPPORT  —  Q-Barton (NGI)", M.left + CW/2, 22);
+
+  /* ── Historial de puntos ── */
+  history.forEach((entry, idx) => {
+    drawPoint(entry.q, entry.de, entry.cat.color, entry.labor, false, idx+1);
+  });
+}
+
+function drawPoint(q, de, color, label, isNew, num) {
+  if (q < X_MIN || q > X_MAX || de < Y_MIN || de > Y_MAX) return;
+  const px = xToPixel(q), py = yToPixel(de);
+
+  /* Líneas cruzadas */
+  ctx.setLineDash([4, 4]);
+  ctx.strokeStyle = color + "88";
+  ctx.lineWidth   = 1.2;
+  ctx.beginPath(); ctx.moveTo(M.left, py); ctx.lineTo(px, py); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(px, M.top + CH); ctx.lineTo(px, py); ctx.stroke();
+  ctx.setLineDash([]);
+
+  /* Estrella / círculo */
+  ctx.beginPath();
+  ctx.arc(px, py, isNew ? 9 : 7, 0, Math.PI*2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = "white";
+  ctx.lineWidth   = 2;
+  ctx.stroke();
+
+  /* Número */
+  ctx.textAlign = "center";
+  ctx.fillStyle = "white";
+  ctx.font = `bold ${isNew?8:7}px 'Segoe UI', sans-serif`;
+  ctx.fillText(num, px, py + 3);
+
+  /* Etiqueta */
+  const lx = px + 12, ly = py - 12;
+  const tag = `  ${label}  `;
+  ctx.font = "bold 9px 'Segoe UI', sans-serif";
+  const tw = ctx.measureText(tag).width + 8;
+  const lxFinal = Math.min(lx, M.left + CW - tw);
+
+  ctx.fillStyle = color + "cc";
+  ctx.beginPath();
+  ctx.roundRect(lxFinal, ly - 13, tw, 16, 4);
+  ctx.fill();
+  ctx.fillStyle = "white";
+  ctx.fillText(tag, lxFinal + tw/2, ly);
+}
+
+/* Dibuja el gráfico inicial vacío */
+drawChart();
+
+/* ═══════════════════════════════════════════════════════════════════
+   CÁLCULO
+   ═══════════════════════════════════════════════════════════════════ */
+function calculate() {
+  const labor   = document.getElementById('labor').value.trim() || `Labor ${history.length+1}`;
+  const qRaw    = parseFloat(document.getElementById('q-val').value);
+  const spanRaw = parseFloat(document.getElementById('span-val').value);
+  const esrRaw  = parseFloat(document.getElementById('esr-val').value);
+
+  /* Validar */
+  if (isNaN(qRaw) || isNaN(spanRaw) || isNaN(esrRaw)) {
+    showError("Por favor completa todos los campos numéricos.");
+    return;
+  }
+  if (qRaw <= 0 || spanRaw <= 0 || esrRaw <= 0) {
+    showError("Q, Span y ESR deben ser valores positivos mayores que 0.");
+    return;
+  }
+  if (qRaw < 0.001 || qRaw > 400) {
+    showError(`Q = ${qRaw} está fuera del rango gráfico [0.001 – 400]. El punto se marcará de todas formas.`);
+  }
+
+  const de  = spanRaw / esrRaw;
+  const cat = classifyQ(qRaw, de);
+  const bl  = boltLength(de);
+
+  /* Guardar en historial */
+  const entry = { labor, q: qRaw, span: spanRaw, esr: esrRaw, de, cat };
+  addToHistory(entry);
+
+  /* Redibujar canvas con todos los puntos */
+  drawChart();
+  history.forEach((e, idx) => drawPoint(e.q, e.de, e.cat.color, e.labor, idx === history.length-1, idx+1));
+
+  /* Mostrar resultado */
+  const box = document.getElementById('result-box');
+  box.style.display    = "block";
+  box.style.borderColor = cat.color;
+  box.style.background  = cat.color + "22";
+  box.innerHTML = `
+    <span class="cat-num" style="color:${cat.color}">${cat.short} Categoría ${cat.num}</span>
+    <strong>${cat.label}</strong><br>
+    <span class="de-val">De = ${de.toFixed(3)} m</span>
+    (Q = ${qRaw}, Span = ${spanRaw} m, ESR = ${esrRaw})
+    <div class="desc">📋 ${cat.desc}</div>
+    <div class="bolt">🔩 Longitud de perno estimada: <strong>${bl} m</strong></div>
+  `;
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function showError(msg) {
+  const box = document.getElementById('result-box');
+  box.style.display    = "block";
+  box.style.borderColor = "#e05050";
+  box.style.background  = "#e0505022";
+  box.innerHTML = `<strong style="color:#e05050">⚠ ${msg}</strong>`;
+}
+
+function downloadChart() {
+  const a = document.createElement('a');
+  a.download = 'q_barton_chart.png';
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+/* Enter en inputs dispara el cálculo */
+document.querySelectorAll('input').forEach(inp =>
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') calculate(); })
+);
+</script>
+</body>
+</html>
